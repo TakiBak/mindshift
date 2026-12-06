@@ -30,3 +30,20 @@ test("difficulty increases across the campaign", () => {
   for (let i = 1; i < puzzles.length; i++) assert.ok(puzzles[i].difficulty >= puzzles[i - 1].difficulty);
 });
 
+test("the Binärlicht board has at least one valid solution", () => {
+  const puzzle = puzzles.find(p => p.type === "toggle");
+  let solved = false;
+  for (let mask = 0; mask < 2 ** 9 && !solved; mask++) {
+    const board = [...puzzle.start];
+    for (let index = 0; index < 9; index++) {
+      if (!((mask >> index) & 1)) continue;
+      const row = Math.floor(index / 3), col = index % 3;
+      for (const [r, c] of [[row,col],[row-1,col],[row+1,col],[row,col-1],[row,col+1]]) {
+        if (r >= 0 && r < 3 && c >= 0 && c < 3) board[r * 3 + c] ^= 1;
+      }
+    }
+    solved = isCorrect(puzzle, board);
+  }
+  assert.equal(solved, true);
+});
+
