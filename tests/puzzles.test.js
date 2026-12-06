@@ -47,3 +47,16 @@ test("the Binärlicht board has at least one valid solution", () => {
   assert.equal(solved, true);
 });
 
+test("all rotating puzzle variants have valid answers and help text", () => {
+  const rotating = puzzles.filter(p => p.variants?.length);
+  assert.ok(rotating.length >= 4);
+  for (const puzzle of rotating) {
+    for (const variant of puzzle.variants) {
+      const resolved = { ...puzzle, ...variant };
+      assert.equal(isCorrect(resolved, variant.answer), true);
+      assert.ok(variant.hint.length > 10);
+      assert.ok(variant.explanation.length > 5);
+    }
+  }
+});
+

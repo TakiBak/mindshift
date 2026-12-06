@@ -1,0 +1,25 @@
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  pointer-events: none;
+  opacity: 0;
+  border: 8px solid transparent;
+}
+
+body.screen-success::after { animation: success-flash .7s ease-out; }
+body.screen-error::after { animation: error-flash .7s ease-out; }
+
+@keyframes success-flash {
+  0% { opacity: 1; background: rgba(40,255,142,.28); border-color: #28ff8e; box-shadow: inset 0 0 90px #28ff8e; }
+  100% { opacity: 0; }
+}
+
+@keyframes error-flash {
+  0% { opacity: 1; background: rgba(255,50,82,.28); border-color: #ff3252; box-shadow: inset 0 0 90px #ff3252; }
+  100% { opacity: 0; }
+}
+
+button:disabled { cursor: not-allowed; opacity: .55; }
+

@@ -1,11 +1,12 @@
 (() => {
   const { puzzles, isCorrect } = window.MindShiftData;
   const STORAGE_KEY = "mindshift-progress-v01";
-  const defaultState = { solved: [], score: 100, hints: [], current: 1 };
+  const defaultState = { solved: [], score: 100, hints: [], current: 1, mistakes: {}, locks: {} };
   let state = loadState();
   let currentPuzzle = null;
   let currentAnswer = null;
   let memoryLocked = false;
+  let lockTimer = null;
 
   const $ = (id) => document.getElementById(id);
   const views = [$("homeView"), $("gameView"), $("completeView")];
@@ -42,8 +43,18 @@
     showView($("homeView"));
   }
 
+  function resolvePuzzle(base, rotate = false) {
+    if (!base.variants?.length) return { ...base };
+    const choices = [{}, ...base.variants];
+    const previous = Number(sessionStorage.getItem(`mindshift-variant-${base.id}`) || -1);
+    const index = rotate ? (previous + 1) % choices.length : Math.floor(Math.random() * choices.length);
+    sessionStorage.setItem(`mindshift-variant-${base.id}`, index);
+    return { ...base, ...choices[index], variants: base.variants };
+  }
+
   function openLevel(id) {
-    currentPuzzle = puzzles.find(p => p.id === id);
+    const base = puzzles.find(p => p.id === id);
+    currentPuzzle = base ? resolvePuzzle(base) : null;
     if (!currentPuzzle) return;
     state.current = id; saveState(); currentAnswer = currentPuzzle.type === "toggle" ? [...currentPuzzle.start] : [];
     $("levelTag").textContent = `MISSION ${String(id).padStart(2, "0")} / 10`;
@@ -53,7 +64,7 @@
     $("feedback").className = "feedback"; $("feedback").textContent = "";
     $("hintCost").textContent = state.hints.includes(id) ? "aktiv" : "−25";
     $("checkButton").disabled = false; $("checkButton").textContent = "Prüfen";
-    renderPuzzle(); showView($("gameView"));
+    renderPuzzle(); showView($("gameView")); applyActiveLock();
   }
 
   function renderPuzzle() {
@@ -95,12 +106,58 @@
     if (memoryLocked) return;
     const feedback = $("feedback");
     if (currentAnswer === null || currentAnswer === "" || (Array.isArray(currentAnswer) && currentAnswer.length === 0)) { feedback.className = "feedback error"; feedback.textContent = "Wähle oder gib zuerst eine Antwort ein."; return; }
-    if (!isCorrect(currentPuzzle, currentAnswer)) { feedback.className = "feedback error"; feedback.textContent = "Noch nicht. Prüfe das Muster und versuche es erneut."; document.querySelector(".game-card").classList.add("shake"); setTimeout(() => document.querySelector(".game-card").classList.remove("shake"), 450); return; }
+    if (!isCorrect(currentPuzzle, currentAnswer)) {
+      flashScreen("error");
+      const id = currentPuzzle.id;
+      state.mistakes[id] = (state.mistakes[id] || 0) + 1;
+      feedback.className = "feedback error";
+      feedback.textContent = `Falsch – Versuch ${state.mistakes[id]} von 3. Das Muster wurde gewechselt.`;
+      document.querySelector(".game-card").classList.add("shake");
+      setTimeout(() => document.querySelector(".game-card").classList.remove("shake"), 450);
+      if (state.mistakes[id] >= 3) {
+        state.mistakes[id] = 0; state.locks[id] = Date.now() + 60000; saveState(); applyActiveLock();
+      } else {
+        saveState();
+        const base = puzzles.find(p => p.id === id);
+        if (base.variants?.length) { currentPuzzle = resolvePuzzle(base, true); currentAnswer = []; setTimeout(renderPuzzle, 500); }
+      }
+      return;
+    }
+    flashScreen("success");
+    state.mistakes[currentPuzzle.id] = 0; delete state.locks[currentPuzzle.id];
     if (!state.solved.includes(currentPuzzle.id)) { state.solved.push(currentPuzzle.id); state.score += 100 + currentPuzzle.difficulty * 20; state.solved.sort((a,b) => a-b); saveState(); }
     feedback.className = "feedback success"; feedback.textContent = currentPuzzle.explanation;
     $("checkButton").textContent = currentPuzzle.id === 10 ? "Abschließen" : "Nächste Mission →";
     $("checkButton").onclick = () => currentPuzzle.id === 10 ? showComplete() : openLevel(currentPuzzle.id + 1);
     updateHeader();
+  }
+
+  function flashScreen(kind) {
+    const className = kind === "success" ? "screen-success" : "screen-error";
+    document.body.classList.remove("screen-success", "screen-error");
+    void document.body.offsetWidth;
+    document.body.classList.add(className);
+    setTimeout(() => document.body.classList.remove(className), 700);
+  }
+
+  function applyActiveLock() {
+    clearInterval(lockTimer);
+    const id = currentPuzzle.id;
+    const update = () => {
+      const remaining = Math.ceil(((state.locks[id] || 0) - Date.now()) / 1000);
+      if (remaining <= 0) {
+        delete state.locks[id]; saveState(); clearInterval(lockTimer);
+        $("checkButton").disabled = false; $("hintButton").disabled = false;
+        $("checkButton").textContent = "Prüfen";
+        return;
+      }
+      $("checkButton").disabled = true; $("hintButton").disabled = true;
+      $("checkButton").textContent = `Gesperrt ${remaining}s`;
+      $("feedback").className = "feedback error";
+      $("feedback").textContent = "Drei Fehlversuche. Kurze Denkpause – danach geht es weiter.";
+    };
+    update();
+    if ((state.locks[id] || 0) > Date.now()) lockTimer = setInterval(update, 1000);
   }
 
   function showHint() {
