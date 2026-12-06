@@ -23,7 +23,7 @@
   function updateHeader() {
     $("solvedCount").textContent = state.solved.length;
     $("scoreCount").textContent = state.score;
-    const percent = state.solved.length * 10;
+    const percent = state.solved.length;
     $("progressPercent").textContent = `${percent}%`;
     $("progressFill").style.width = `${percent}%`;
   }
@@ -32,12 +32,16 @@
     updateHeader();
     const next = puzzles.find(p => !state.solved.includes(p.id));
     $("continueButton").innerHTML = next ? `Mission ${next.id} starten <span>→</span>` : "Finale ansehen <span>→</span>";
-    $("levelGrid").innerHTML = puzzles.map((p, index) => {
-      const solved = state.solved.includes(p.id);
-      const unlocked = p.id === 1 || state.solved.includes(p.id - 1);
-      return `<button class="level-tile ${solved ? "solved" : ""} ${!unlocked ? "locked" : ""}" data-level="${p.id}" ${!unlocked ? "disabled" : ""}>
-        <span class="level-number">${String(index + 1).padStart(2, "0")}</span><span class="level-icon">${solved ? "✓" : unlocked ? p.icon : "⌁"}</span>
-        <strong>${p.title}</strong><small>${solved ? "ENTSCHLÜSSELT" : unlocked ? "BEREIT" : "GESPERRT"}</small></button>`;
+    $("levelGrid").innerHTML = Array.from({ length: 10 }, (_, chapterIndex) => {
+      const chapterPuzzles = puzzles.filter(p => p.chapter === chapterIndex + 1);
+      const solvedInChapter = chapterPuzzles.filter(p => state.solved.includes(p.id)).length;
+      return `<section class="chapter-block"><div class="chapter-heading"><div><span>KAPITEL ${String(chapterIndex + 1).padStart(2, "0")}</span><h3>${chapterPuzzles[0].chapterTitle}</h3></div><b>${solvedInChapter}/10</b></div><div class="chapter-grid">${chapterPuzzles.map(p => {
+        const solved = state.solved.includes(p.id);
+        const unlocked = p.id === 1 || state.solved.includes(p.id - 1);
+        return `<button class="level-tile ${p.boss ? "boss" : ""} ${solved ? "solved" : ""} ${!unlocked ? "locked" : ""}" data-level="${p.id}" ${!unlocked ? "disabled" : ""}>
+          <span class="level-number">${String(p.id).padStart(3, "0")}${p.boss ? " // BOSS" : ""}</span><span class="level-icon">${solved ? "✓" : unlocked ? p.icon : "⌁"}</span>
+          <strong>${p.title}</strong><small>${solved ? "ENTSCHLÜSSELT" : unlocked ? "BEREIT" : "GESPERRT"}</small></button>`;
+      }).join("")}</div></section>`;
     }).join("");
     document.querySelectorAll(".level-tile:not(:disabled)").forEach(el => el.addEventListener("click", () => openLevel(Number(el.dataset.level))));
     showView($("homeView"));
@@ -57,7 +61,7 @@
     currentPuzzle = base ? resolvePuzzle(base) : null;
     if (!currentPuzzle) return;
     state.current = id; saveState(); currentAnswer = currentPuzzle.type === "toggle" ? [...currentPuzzle.start] : [];
-    $("levelTag").textContent = `MISSION ${String(id).padStart(2, "0")} / 10`;
+    $("levelTag").textContent = `${currentPuzzle.boss ? "BOSS" : "MISSION"} ${String(id).padStart(3, "0")} / 100`;
     $("levelTitle").textContent = currentPuzzle.title;
     $("instruction").textContent = currentPuzzle.instruction;
     $("difficultyDots").innerHTML = Array.from({ length: 5 }, (_, i) => `<i class="${i < currentPuzzle.difficulty ? "on" : ""}"></i>`).join("");
@@ -127,8 +131,8 @@
     state.mistakes[currentPuzzle.id] = 0; delete state.locks[currentPuzzle.id];
     if (!state.solved.includes(currentPuzzle.id)) { state.solved.push(currentPuzzle.id); state.score += 100 + currentPuzzle.difficulty * 20; state.solved.sort((a,b) => a-b); saveState(); }
     feedback.className = "feedback success"; feedback.textContent = currentPuzzle.explanation;
-    $("checkButton").textContent = currentPuzzle.id === 10 ? "Abschließen" : "Nächste Mission →";
-    $("checkButton").onclick = () => currentPuzzle.id === 10 ? showComplete() : openLevel(currentPuzzle.id + 1);
+    $("checkButton").textContent = currentPuzzle.id === 100 ? "Abschließen" : "Nächste Mission →";
+    $("checkButton").onclick = () => currentPuzzle.id === 100 ? showComplete() : openLevel(currentPuzzle.id + 1);
     updateHeader();
   }
 

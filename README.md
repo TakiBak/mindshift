@@ -1,6 +1,6 @@
 # MindShift v0.1
 
-Ein responsiver Web-Prototyp mit zehn abwechslungsreichen Logik-Minispielen, dunklem Neon-Design, Maus-/Touch-Bedienung, Hinweisen und lokal gespeichertem Fortschritt.
+Ein responsives Logikspiel mit 100 Leveln in zehn Kapiteln, zehn Boss-Missionen, dunklem Neon-Design, Maus-/Touch-Bedienung, Hinweisen und lokal gespeichertem Fortschritt.
 
 ## Lokal starten
 
@@ -22,7 +22,8 @@ Die Tests prüfen Anzahl und Reihenfolge der Rätsel, Pflichttexte, Schwierigkei
 
 ## Bedienung und Speicherung
 
-- Ein Level wird nach dem vorherigen freigeschaltet.
+- Ein Level wird nach dem vorherigen freigeschaltet. Jedes zehnte Level ist eine besonders schwere Boss-Mission.
+- Die Kampagne kombiniert Muster, Zahlenlogik, visuelle Logik, Gedächtnis, Schaltfelder, Sprachcodes, Aussagenlogik, Pfade und Wahrscheinlichkeiten.
 - **Hinweis** kostet einmalig 25 Punkte pro Level.
 - **↻** startet das aktuelle Rätsel neu.
 - Fortschritt, Punkte und verwendete Hinweise liegen ausschließlich im `localStorage` des Browsers.
